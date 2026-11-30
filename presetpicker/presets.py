@@ -56,6 +56,14 @@ def find_preset_dir():
     return None
 
 
+def preset_name(path):
+    """The name Lightroom shows for a preset file (falls back to the file name)."""
+    try:
+        return _localized(_description(Path(path)), "Name") or Path(path).stem
+    except (ET.ParseError, StopIteration, OSError):
+        return Path(path).stem
+
+
 def load_presets(folder):
     """Return [{id, name, group}] for every .xmp preset under folder. id is the file path."""
     if not folder or not Path(folder).is_dir():

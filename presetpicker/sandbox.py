@@ -10,9 +10,25 @@ import pwd
 import sys
 from pathlib import Path
 
-SANDBOXED = sys.platform == "darwin" and "APP_SANDBOX_CONTAINER_ID" in os.environ
 
-# Inside the sandbox Path.home() is the app's container; dialogs should start in the real home.
+def _app_home():
+    """Where this app may keep its own files: on macOS NSHomeDirectory(), which inside the App
+    Sandbox is the app's container. ($HOME still points at the real home folder there, and the
+    sandbox won't let us write to it.)"""
+    if sys.platform == "darwin":
+        try:
+            from Foundation import NSHomeDirectory
+            return Path(NSHomeDirectory())
+        except ImportError:
+            pass
+    return Path.home()
+
+
+APP_HOME = _app_home()
+SANDBOXED = sys.platform == "darwin" and (
+    "APP_SANDBOX_CONTAINER_ID" in os.environ or "/Library/Containers/" in str(APP_HOME))
+
+# The person's real home folder, where dialogs should start (also inside the sandbox).
 REAL_HOME = Path(pwd.getpwuid(os.getuid()).pw_dir) if sys.platform != "win32" else Path.home()
 
 _WITH_SECURITY_SCOPE_CREATE = 1 << 11   # NSURLBookmarkCreationWithSecurityScope

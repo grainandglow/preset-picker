@@ -13,6 +13,7 @@ const ICONS = {
   card: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><path d="M7 3h8l4 4v14H7z"/><path d="M10 3v4M13 3v4M16 4.5V7"/></svg>',
   folder: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><path d="M3 6h6l2 2h10v11H3z"/></svg>',
   plus: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
+  clock: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>',
 };
 const icon = name => Object.assign(document.createElement("span"), { className: "ico", innerHTML: ICONS[name] });
 
@@ -27,7 +28,115 @@ let api;
 /* ------------------------------------------------------------------ util */
 
 function show(view) {
-  for (const v of ["setup", "grid", "done"]) $("#" + v).hidden = v !== view;
+  for (const v of ["home", "setup", "grid", "done"]) $("#" + v).hidden = v !== view;
+}
+
+/* ---------------------------------------------------------- loading screen */
+
+const splash = {
+  shown: Date.now(),
+  status(text) { $("#splashStatus").textContent = text; },
+  // Fill the bar, then fade out. Stays up at least a moment so it never just flickers.
+  async done() {
+    const wait = Math.max(0, 1400 - (Date.now() - this.shown));
+    await new Promise(r => setTimeout(r, wait));
+    this.status("Ready");
+    $("#splashBar").classList.add("full");
+    await new Promise(r => setTimeout(r, 380));
+    $("#splash").classList.add("out");
+  },
+};
+
+/* ------------------------------------------------------------------ home */
+
+function greeting() {
+  const h = new Date().getHours();
+  return h < 5 ? "Up late?" : h < 12 ? "Good morning." : h < 18 ? "Good afternoon." : "Good evening.";
+}
+
+const sinceText = iso => {
+  const d = new Date(iso);
+  const days = Math.floor((new Date().setHours(0, 0, 0, 0) - new Date(d).setHours(0, 0, 0, 0)) / 864e5);
+  const time = d.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" });
+  if (days === 0) return "Today, " + time;
+  if (days === 1) return "Yesterday, " + time;
+  return d.toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short" });
+};
+
+const shortDay = iso => fmtDay(iso, { day: "numeric", month: "short" });
+
+async function renderHome() {
+  const data = await api.home();
+  state.home = data;
+  $("#greeting").textContent = greeting();
+  const card = state.cards[0];
+  const n = data.recents.length;
+  $("#helloSub").textContent = card ? "Your memory card is in. Ready when you are."
+    : n ? "Pick up where you left off, or start a new shoot."
+    : "Pop in your memory card or choose a folder to start.";
+
+  // Memory card banner + tile
+  $("#cardBar").hidden = !card;
+  if (card) $("#cardBarName").textContent = card.name;
+  $("#tileCard").disabled = !card;
+  $("#tileCardSub").textContent = card ? card.name : "Plug in your SD card";
+  $("#tileCard").hidden = !!state.web;
+
+  // Last shoot
+  const last = data.last;
+  $("#tileLast").disabled = !last;
+  let when = "latest shoot";
+  if (last && last.from) when = last.from === last.to ? shortDay(last.from) : `${shortDay(last.from)} – ${shortDay(last.to)}`;
+  $("#tileLastSub").textContent = last ? `${last.name} · ${when}` : "Nothing yet";
+
+  // Recent exports
+  $("#recentsSec").hidden = !n;
+  const box = $("#recents");
+  box.replaceChildren();
+  for (const r of data.recents) {
+    const b = el("button", "recent");
+    const cover = el("div", "cover");
+    const img = el("img");
+    img.alt = "";
+    cover.append(img, el("span", "count", `${r.count} photo${r.count === 1 ? "" : "s"}`));
+    const info = el("div", "info");
+    info.append(el("b", null, sinceText(r.when)), el("small", null, r.presets.join(" · ") || "—"));
+    b.append(cover, info);
+    b.title = r.folder;
+    b.onclick = () => api.reveal(r.folder);
+    box.append(b);
+    if (r.covers && r.covers.length) {
+      api.cover(r.covers[0]).then(u => {
+        if (u) { img.onload = () => img.classList.add("ready"); img.src = u; }
+      });
+    }
+  }
+
+  // Presets
+  const np = state.presets.length;
+  $("#presetCount").textContent = np ? `${np} preset${np === 1 ? "" : "s"}` : "";
+  const chips = $("#homePresets");
+  chips.replaceChildren();
+  if (!np) {
+    chips.append(el("p", "warn", state.web
+      ? "Choose your .xmp preset files (export them from Lightroom first)."
+      : "No presets yet. Export your presets from Lightroom, then click Change… to choose that folder."));
+  } else {
+    for (const p of state.presets) chips.append(el("span", "chip", p.name));
+  }
+}
+
+async function goHome() {
+  await renderHome();
+  show("home");
+}
+
+// Go to the shoot screen, optionally with a source (and a date range) already picked.
+function openSetup(source, range) {
+  show("setup");
+  renderSources();
+  renderPresets();
+  if (source) pickSource(source, false, range);
 }
 function fmtDay(iso, opts) {
   const [y, m, d] = iso.split("-").map(Number);
@@ -74,7 +183,7 @@ function renderSources() {
   box.append(choose);
 }
 
-async function pickSource(path, rescan = false) {
+async function pickSource(path, rescan = false, range = null) {
   state.settings.source = path;
   renderSources();
   $("#days").replaceChildren(el("p", "empty", "Reading photos…"));
@@ -83,6 +192,9 @@ async function pickSource(path, rescan = false) {
   if (res.error || !res.days.length) {
     $("#days").replaceChildren(el("p", "empty", res.error || "No photos found here."));
     state.from = state.to = "";
+  } else if (range) {
+    state.from = range.from || "";
+    state.to = range.to || "";
   } else {
     state.from = state.to = res.days[0].date;   // newest shoot by default
   }
@@ -139,13 +251,19 @@ async function chooseFolder(key) {
   state.settings = s;
   if (key === "presets") state.presets = await api.load_presets();
   renderPresets();
+  if (!$("#home").hidden) renderHome();
 }
 
 async function pollCards() {
-  if ($("#setup").hidden) return;
+  const onHome = !$("#home").hidden;
+  if ($("#setup").hidden && !onHome) return;
   const cards = await api.cards();
   const before = state.cards.map(c => c.path).join();
   state.cards = cards;
+  if (onHome) {
+    if (cards.map(c => c.path).join() !== before) renderHome();
+    return;
+  }
   if (cards.map(c => c.path).join() !== before) {
     const added = cards.find(c => !before.split(",").includes(c.path));
     if (added) pickSource(added.path);   // a card was just inserted: jump to it
@@ -183,6 +301,7 @@ const presetById = id => state.presets.find(p => p.id === id);
 
 async function showPhotos() {
   $("#showPhotos").disabled = true;
+  api.remember_shoot(state.settings.source, state.from, state.to);
   state.photos = await api.load_photos(state.settings.source, state.from, state.to);
   state.choices = {};
   state.last = -1;
@@ -496,11 +615,14 @@ document.addEventListener("keydown", e => {
 
 async function boot() {
   api = window.pywebview.api;
+  splash.status("Loading your presets and memory cards…");
   const init = await api.init();
   state.settings = init.settings;
   state.cards = init.cards;
   state.presets = init.presets;
-  $("#version").textContent = "Version " + init.version;
+  for (const id of ["#version", "#homeVersion", "#splashVersion"]) $(id).textContent = "Version " + init.version;
+  $$("[data-ico]").forEach(w => w.append(icon(w.dataset.ico)));
+  $("#cardBarIco").append(icon("card"));
   if (init.platform === "web") {
     state.web = true;
     document.documentElement.classList.add("web");
@@ -511,10 +633,23 @@ async function boot() {
     document.documentElement.classList.add("win");
     $("#reveal").textContent = "Show in Explorer";
   }
-  renderSources();
-  renderPresets();
-  const startSource = state.cards[0]?.path || state.settings.source;
-  if (startSource) pickSource(startSource);
+  const np = state.presets.length;
+  splash.status(`Found ${np} preset${np === 1 ? "" : "s"}${state.cards.length ? " and your memory card" : ""}`);
+  await renderHome();
+  show("home");
+  splash.done();
+
+  $("#toHome").onclick = goHome;
+  $("#cardBar").onclick = () => state.cards[0] && openSetup(state.cards[0].path);
+  $("#tileCard").onclick = () => state.cards[0] && openSetup(state.cards[0].path);
+  $("#tileFolder").onclick = async () => {
+    const s = await api.choose_folder("source");
+    if (s) { state.settings = s; openSetup(s.source); }
+  };
+  $("#tileLast").onclick = () => {
+    const last = state.home && state.home.last;
+    if (last) openSetup(last.source, last.from ? { from: last.from, to: last.to } : null);
+  };
 
   $("#rescan").onclick = () => state.settings.source && pickSource(state.settings.source, true);
   $("#from").onchange = e => { state.from = e.target.value; renderDays(); };
@@ -540,7 +675,7 @@ async function boot() {
   $("#export").onclick = exportPhotos;
 
   $("#backToGrid").onclick = () => { show("grid"); refresh(); };
-  $("#startOver").onclick = () => show("setup");
+  $("#startOver").onclick = goHome;
   $("#looksClose").onclick = closeLooks;
   document.addEventListener("click", e => { if (!e.target.closest("#looks")) closeLooks(); });
   $("#photos").addEventListener("scroll", closeLooks, { passive: true });

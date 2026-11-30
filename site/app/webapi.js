@@ -174,6 +174,10 @@
                settings: S.settings, cards: [], presets: presetList() };
     },
     async cards() { return []; },
+    // Home screen: a browser can't reopen folders by itself, so there are no recents to show.
+    async home() { return { recents: [], last: null }; },
+    async remember_shoot() {},
+    async cover() { return null; },
     async set_setting(key, value) { S.settings[key] = value; return S.settings; },
 
     async choose_folder(key) {

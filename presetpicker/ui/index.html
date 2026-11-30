@@ -10,12 +10,106 @@
 </head>
 <body>
 
+<!-- Loading screen: shown the moment the window opens, until the app is ready -->
+<div class="splash" id="splash" role="status" aria-live="polite">
+  <div class="splash-center">
+    <svg class="mark" viewBox="0 0 120 120" aria-hidden="true">
+      <defs>
+        <clipPath id="spClip"><rect x="7" y="7" width="106" height="106" rx="22"/></clipPath>
+        <radialGradient id="spGlow" cx="50%" cy="56%" r="50%">
+          <stop offset="0" stop-color="#E0A458" stop-opacity=".55"/><stop offset="1" stop-color="#E0A458" stop-opacity="0"/>
+        </radialGradient>
+      </defs>
+      <rect width="120" height="120" rx="28" fill="#F3EDE2"/>
+      <g clip-path="url(#spClip)">
+        <rect width="120" height="120" fill="#2A2420"/>
+        <g class="sun"><circle cx="60" cy="66" r="44" fill="url(#spGlow)"/><circle cx="60" cy="64" r="21" fill="#E0A458"/></g>
+        <path d="M0 84 C 26 70 46 68 66 74 S 104 80 120 74 V120 H0 Z" fill="#5B8A8C"/>
+      </g>
+    </svg>
+    <h1>Preset Picker</h1>
+    <p class="by">Grain <i>&amp;</i> Glow</p>
+  </div>
+  <div class="splash-foot">
+    <span id="splashStatus">Starting up…</span>
+    <span class="sp"></span>
+    <span id="splashVersion"></span>
+  </div>
+  <div class="splash-bar"><i id="splashBar"></i></div>
+</div>
+
+<!-- Home --------------------------------------------------------------- -->
+<main id="home" class="view" hidden>
+  <div class="home">
+    <header class="home-top">
+      <svg class="mark small" viewBox="0 0 120 120" aria-hidden="true">
+      <defs>
+        <clipPath id="hmClip"><rect x="7" y="7" width="106" height="106" rx="22"/></clipPath>
+        <radialGradient id="hmGlow" cx="50%" cy="56%" r="50%">
+          <stop offset="0" stop-color="#E0A458" stop-opacity=".55"/><stop offset="1" stop-color="#E0A458" stop-opacity="0"/>
+        </radialGradient>
+      </defs>
+      <rect width="120" height="120" rx="28" fill="#F3EDE2"/>
+      <g clip-path="url(#hmClip)">
+        <rect width="120" height="120" fill="#2A2420"/>
+        <g class="sun"><circle cx="60" cy="66" r="44" fill="url(#hmGlow)"/><circle cx="60" cy="64" r="21" fill="#E0A458"/></g>
+        <path d="M0 84 C 26 70 46 68 66 74 S 104 80 120 74 V120 H0 Z" fill="#5B8A8C"/>
+      </g>
+    </svg>
+      <span class="home-app">Preset Picker</span>
+      <span class="sp"></span>
+      <span class="brand">Grain <i>&amp;</i> Glow</span>
+    </header>
+
+    <section class="hello">
+      <h1 id="greeting">Hello.</h1>
+      <p class="sub" id="helloSub">Pick up where you left off, or start a new shoot.</p>
+    </section>
+
+    <button class="cardbar" id="cardBar" hidden>
+      <span class="ico-wrap" id="cardBarIco"></span>
+      <span class="cardbar-text"><b id="cardBarName"></b><small>Memory card plugged in. Open it to see your shoot days.</small></span>
+      <span class="cardbar-go">Open card →</span>
+    </button>
+
+    <section class="tiles">
+      <button class="tile" id="tileCard">
+        <span class="ico-wrap" data-ico="card"></span>
+        <b>Open memory card</b><small id="tileCardSub">Plug in your SD card</small>
+      </button>
+      <button class="tile" id="tileFolder">
+        <span class="ico-wrap" data-ico="folder"></span>
+        <b>Choose a folder</b><small>Photos anywhere on this computer</small>
+      </button>
+      <button class="tile" id="tileLast">
+        <span class="ico-wrap" data-ico="clock"></span>
+        <b>Continue last shoot</b><small id="tileLastSub">Nothing yet</small>
+      </button>
+    </section>
+
+    <section class="home-sec" id="recentsSec" hidden>
+      <div class="sec-head"><h2>Recent exports</h2><span class="sp"></span><span class="label sub">Click to show the folder</span></div>
+      <div class="recents" id="recents"></div>
+    </section>
+
+    <section class="home-sec">
+      <div class="sec-head"><h2>Your presets</h2><span class="label sub" id="presetCount"></span><span class="sp"></span>
+        <button class="link" data-choose="presets">Change…</button></div>
+      <div class="chips" id="homePresets"></div>
+    </section>
+
+    <footer class="home-foot"><span class="label sub" id="homeVersion"></span><span class="sp"></span>
+      <span class="label sub">For people who shoot for fun.</span></footer>
+  </div>
+</main>
+
 <!-- Setup -------------------------------------------------------------- -->
-<main id="setup" class="view">
+<main id="setup" class="view" hidden>
   <div class="setup">
     <header class="setup-head">
       <div>
-        <h1>Preset Picker</h1>
+        <button class="ghost back-home" id="toHome">‹ Home</button>
+        <h1>New shoot</h1>
         <p class="sub">Choose a shoot and your presets, then give each photo its own look.</p>
       </div>
       <span class="brand">Grain <i>&amp;</i> Glow</span>
@@ -91,7 +185,7 @@
     <div class="done-actions">
       <button class="primary" id="reveal">Show in Finder</button>
       <button id="backToGrid">Back to photos</button>
-      <button class="ghost" id="startOver">Start over</button>
+      <button class="ghost" id="startOver">Back to home</button>
     </div>
   </div>
 </main>

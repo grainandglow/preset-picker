@@ -18,7 +18,7 @@ UI = Path(__file__).parent / "ui" / "index.html"
 if sys.platform == "win32":
     SETTINGS_FILE = Path(os.environ.get("APPDATA", Path.home())) / APP_NAME / "settings.json"
 else:
-    SETTINGS_FILE = Path("~/Library/Application Support").expanduser() / APP_NAME / "settings.json"
+    SETTINGS_FILE = sandbox.APP_HOME / "Library" / "Application Support" / APP_NAME / "settings.json"
 DEFAULTS = {"source": "", "presets": "", "output": str(sandbox.REAL_HOME / "Desktop")}
 
 
@@ -55,21 +55,26 @@ class Api:
 
     def _load_settings(self):
         s = dict(DEFAULTS)
+        first_run = not SETTINGS_FILE.exists()
         try:
             s.update(json.loads(SETTINGS_FILE.read_text()))
         except (OSError, ValueError):
             pass
         if not s["presets"] and not sandbox.SANDBOXED:
             s["presets"] = presets.find_preset_dir() or ""
-        s.setdefault("bookmarks", {})
-        if sandbox.restore(s["bookmarks"]):
+        if not isinstance(s.get("bookmarks"), dict):
+            s["bookmarks"] = {}
+        if sandbox.restore(s["bookmarks"]) or first_run:
             self._settings = s
             self._save_settings()
         return s
 
     def _save_settings(self):
-        SETTINGS_FILE.parent.mkdir(parents=True, exist_ok=True)
-        SETTINGS_FILE.write_text(json.dumps(self._settings, indent=2))
+        try:
+            SETTINGS_FILE.parent.mkdir(parents=True, exist_ok=True)
+            SETTINGS_FILE.write_text(json.dumps(self._settings, indent=2))
+        except OSError as e:
+            print(f"[Preset Picker] Couldn't save settings to {SETTINGS_FILE}: {e}", file=sys.stderr)
 
     def init(self):
         return {
@@ -82,6 +87,41 @@ class Api:
 
     def cards(self):
         return photos.camera_cards()
+
+    # ---------------------------------------------------------------- home ---
+
+    def home(self):
+        """What the home screen shows: the last shoot and recent exports that still exist."""
+        recents = []
+        for r in self._settings.get("history", []):
+            folder = Path(r["folder"])
+            try:
+                if not folder.is_dir():
+                    continue
+            except OSError:
+                continue
+            recents.append(r)
+        last = self._settings.get("last")
+        if not last and self._settings.get("source"):     # used before this home screen existed
+            src = self._settings["source"]
+            last = {"source": src, "name": Path(src).name or src, "from": "", "to": ""}
+        if last and not last.get("source"):
+            last = None
+        return {"recents": recents[:8], "last": last}
+
+    def remember_shoot(self, source, start, end):
+        """Called when photos are shown, so "Continue last shoot" can bring them back."""
+        name = Path(source).name or source
+        self._settings["last"] = {"source": source, "name": name, "from": start, "to": end,
+                                  "when": datetime.now().isoformat(timespec="minutes")}
+        self._save_settings()
+
+    def cover(self, path):
+        """Small JPEG of an exported photo for the recent-exports cards (None if it's gone)."""
+        try:
+            return photos.data_uri(photos.jpeg_bytes(Path(path), 480, 0.78))
+        except (OSError, ValueError):
+            return None
 
     def set_setting(self, key, value):
         if key in DEFAULTS:
@@ -208,6 +248,7 @@ class Api:
         out_dir = Path(output) / f"{APP_NAME} {datetime.now():%Y-%m-%d %H.%M.%S}"
         out_dir.mkdir(parents=True)
         sidecars = {}
+        covers = []
         raw = other = 0
         for i, pid in sorted(picked.items()):
             src = self._photos[i]
@@ -224,7 +265,20 @@ class Api:
                 raw += 1
             else:
                 other += 1
+            covers.append(str(dest))
+        self._add_history(out_dir, raw + other, picked.values(), covers)
         return {"folder": str(out_dir), "raw": raw, "other": other}
+
+    def _add_history(self, out_dir, count, preset_ids, covers):
+        names = []
+        for pid in preset_ids:
+            n = presets.preset_name(pid)
+            if n not in names:
+                names.append(n)
+        entry = {"folder": str(out_dir), "name": out_dir.name, "count": count, "presets": names,
+                 "when": datetime.now().isoformat(timespec="minutes"), "covers": covers[:3]}
+        self._settings["history"] = [entry] + self._settings.get("history", [])[:11]
+        self._save_settings()
 
     def reveal(self, path):
         if sys.platform == "win32":
