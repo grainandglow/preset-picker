@@ -1,0 +1,139 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 56;
+	objects = {
+
+/* Begin PBXFileReference section */
+		A10000000000000000000001 /* build_appstore.sh */ = {isa = PBXFileReference; lastKnownFileType = text.script.sh; path = build_appstore.sh; sourceTree = "<group>"; };
+		A10000000000000000000002 /* PresetPicker.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = PresetPicker.entitlements; sourceTree = "<group>"; };
+		A10000000000000000000003 /* Inherit.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = Inherit.entitlements; sourceTree = "<group>"; };
+		A10000000000000000000004 /* presetpicker */ = {isa = PBXFileReference; lastKnownFileType = folder; path = presetpicker; sourceTree = "<group>"; };
+		A10000000000000000000005 /* main.py */ = {isa = PBXFileReference; lastKnownFileType = text.script.python; path = main.py; sourceTree = "<group>"; };
+		A10000000000000000000006 /* preset_picker.spec */ = {isa = PBXFileReference; lastKnownFileType = text; path = preset_picker.spec; sourceTree = "<group>"; };
+		A10000000000000000000007 /* requirements.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = requirements.txt; sourceTree = "<group>"; };
+		A10000000000000000000008 /* README.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = README.md; sourceTree = "<group>"; };
+		A10000000000000000000009 /* site */ = {isa = PBXFileReference; lastKnownFileType = folder; path = site; sourceTree = "<group>"; };
+		A1000000000000000000000A /* build.sh */ = {isa = PBXFileReference; lastKnownFileType = text.script.sh; path = build.sh; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXGroup section */
+		A20000000000000000000001 = {
+			isa = PBXGroup;
+			children = (
+				A20000000000000000000002 /* App Store */,
+				A20000000000000000000003 /* App */,
+				A10000000000000000000009 /* site */,
+				A10000000000000000000008 /* README.md */,
+			);
+			sourceTree = "<group>";
+		};
+		A20000000000000000000002 /* App Store */ = {
+			isa = PBXGroup;
+			children = (
+				A10000000000000000000001 /* build_appstore.sh */,
+				A10000000000000000000002 /* PresetPicker.entitlements */,
+				A10000000000000000000003 /* Inherit.entitlements */,
+			);
+			name = "App Store";
+			path = appstore;
+			sourceTree = "<group>";
+		};
+		A20000000000000000000003 /* App */ = {
+			isa = PBXGroup;
+			children = (
+				A10000000000000000000005 /* main.py */,
+				A10000000000000000000004 /* presetpicker */,
+				A10000000000000000000006 /* preset_picker.spec */,
+				A10000000000000000000007 /* requirements.txt */,
+				A1000000000000000000000A /* build.sh */,
+			);
+			name = App;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXLegacyTarget section */
+		A30000000000000000000001 /* Preset Picker (App Store) */ = {
+			isa = PBXLegacyTarget;
+			buildArgumentsString = "appstore/build_appstore.sh $(ACTION)";
+			buildConfigurationList = A40000000000000000000002 /* Build configuration list for PBXLegacyTarget "Preset Picker (App Store)" */;
+			buildPhases = (
+			);
+			buildToolPath = /bin/zsh;
+			buildWorkingDirectory = "$(PROJECT_DIR)";
+			dependencies = (
+			);
+			name = "Preset Picker (App Store)";
+			passBuildSettingsInEnvironment = 0;
+			productName = "Preset Picker";
+		};
+/* End PBXLegacyTarget section */
+
+/* Begin PBXProject section */
+		A50000000000000000000001 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = 1;
+				LastUpgradeCheck = 2720;
+				ORGANIZATIONNAME = "Grain & Glow";
+			};
+			buildConfigurationList = A40000000000000000000001 /* Build configuration list for PBXProject "PresetPicker" */;
+			compatibilityVersion = "Xcode 14.0";
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				en,
+				Base,
+			);
+			mainGroup = A20000000000000000000001;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				A30000000000000000000001 /* Preset Picker (App Store) */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin XCBuildConfiguration section */
+		A60000000000000000000001 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
+				SDKROOT = macosx;
+			};
+			name = Release;
+		};
+		A60000000000000000000002 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		A40000000000000000000001 /* Build configuration list for PBXProject "PresetPicker" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				A60000000000000000000001 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		A40000000000000000000002 /* Build configuration list for PBXLegacyTarget "Preset Picker (App Store)" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				A60000000000000000000002 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = A50000000000000000000001 /* Project object */;
+}

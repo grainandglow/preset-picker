@@ -11,3 +11,5 @@ site/app/app.css
 site/app/app.js
 site/app/fonts/
 appstore/embedded.provisionprofile
+xcuserdata/
+*.xcworkspace/xcuserdata/

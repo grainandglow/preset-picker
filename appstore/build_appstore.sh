@@ -14,6 +14,13 @@
 set -e
 cd "$(dirname "$0")/.."
 
+# Xcode passes its action (build / clean); "clean" just removes the build output.
+if [[ "$1" == "clean" ]]; then
+  rm -rf build dist
+  echo "Cleaned build/ and dist/"
+  exit 0
+fi
+
 SIGN_ID="${SIGN_ID:--}"
 APP="dist/Preset Picker.app"
 ENT=appstore/PresetPicker.entitlements
