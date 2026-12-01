@@ -7,6 +7,10 @@
   const IMG = new Set(["jpg", "jpeg", "png", "heic", "heif", "tif", "tiff", "webp"]);
   const ext = name => (name.split(".").pop() || "").toLowerCase();
   const STORE = "presetpicker.web";
+  // Set by the iPhone/iPad app (ios/) before this page loads. iOS can't pick folders, so photos
+  // come from the photo picker / Files, and the export zip goes to the share sheet.
+  const IOS = !!window.PRESETPICKER_IOS;
+  const KEPT = IOS ? "saved in this app" : "saved in this browser";
 
   const S = {
     files: [],        // File objects of the chosen source folder
@@ -42,8 +46,12 @@
     return new Promise(resolve => {
       const input = Object.assign(document.createElement("input"), { type: "file", multiple: true, accept });
       if (folder) input.webkitdirectory = true;
-      input.onchange = () => resolve([...input.files]);
-      input.oncancel = () => resolve(null);
+      // iOS only opens the picker for an input that's in the page; keep it there, out of sight.
+      input.style.cssText = "position:fixed;left:-9999px;width:1px;height:1px;opacity:0";
+      document.body.append(input);
+      const done = files => { input.remove(); resolve(files); };
+      input.onchange = () => done([...input.files]);
+      input.oncancel = () => done(null);
       input.click();
     });
   }
@@ -168,8 +176,9 @@
     async init() {
       const st = saved();
       loadPresetTexts(st.presets || {});
-      S.settings.presets = S.presets.size ? `${S.presets.size} preset${S.presets.size === 1 ? "" : "s"} saved in this browser` : "";
-      S.settings.output = window.showDirectoryPicker ? "Choose a folder…" : "Your Downloads folder, as a .zip";
+      S.settings.presets = S.presets.size ? `${S.presets.size} preset${S.presets.size === 1 ? "" : "s"} ${KEPT}` : "";
+      S.settings.output = IOS ? "A .zip you can save to Files or AirDrop to your computer"
+        : window.showDirectoryPicker ? "Choose a folder…" : "Your Downloads folder, as a .zip";
       return { version: document.documentElement.dataset.version || "web", platform: "web",
                settings: S.settings, cards: [], presets: presetList() };
     },
@@ -182,22 +191,23 @@
 
     async choose_folder(key) {
       if (key === "source") {
-        const files = await pickFiles({ folder: true });
+        const files = await pickFiles(IOS ? { accept: "image/*" } : { folder: true });
         if (!files) return null;
         S.files = files.filter(f => (RAW.has(ext(f.name)) || IMG.has(ext(f.name))) && !f.name.startsWith("."));
-        const top = (files[0]?.webkitRelativePath || "").split("/")[0] || "Chosen folder";
+        const top = IOS ? `${S.files.length} photo${S.files.length === 1 ? "" : "s"}`
+          : (files[0]?.webkitRelativePath || "").split("/")[0] || "Chosen folder";
         S.scan = null;
         S.settings.source = top;
         return S.settings;
       }
       if (key === "presets") {
-        const files = await pickFiles({ accept: ".xmp" });
+        const files = await pickFiles({ accept: IOS ? "" : ".xmp" });   // iOS greys out .xmp with a filter
         if (!files) return null;
         const texts = {};
         for (const f of files.filter(f => ext(f.name) === "xmp")) texts[f.name] = await f.text();
         loadPresetTexts(texts);
         save({ presets: texts });
-        S.settings.presets = `${S.presets.size} preset${S.presets.size === 1 ? "" : "s"} saved in this browser`;
+        S.settings.presets = `${S.presets.size} preset${S.presets.size === 1 ? "" : "s"} ${KEPT}`;
         return S.settings;
       }
       if (key === "output" && window.showDirectoryPicker) {
@@ -212,7 +222,7 @@
     async load_presets() { return presetList(); },
 
     async scan_source(source, rescan = false) {
-      if (!S.files.length) return { total: 0, days: [], error: "Choose a folder with your photos." };
+      if (!S.files.length) return { total: 0, days: [], error: IOS ? "Choose your photos." : "Choose a folder with your photos." };
       if (!S.scan || rescan) {
         S.scan = [];
         for (const file of S.files) {
@@ -297,7 +307,7 @@
       const a = Object.assign(document.createElement("a"), { href: URL.createObjectURL(zip), download: `${folder}.zip` });
       document.body.append(a); a.click(); a.remove();
       setTimeout(() => URL.revokeObjectURL(a.href), 60000);
-      return { folder: `${folder}.zip in your Downloads`, raw, other, zip: true };
+      return { folder: IOS ? `${folder}.zip` : `${folder}.zip in your Downloads`, raw, other, zip: true };
     },
 
     async reveal() {},

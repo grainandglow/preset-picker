@@ -193,7 +193,7 @@ input[type=date] { padding: 5px 10px; }
 .card.has.nonraw .meta .warn { display: block; }
 
 .bar {
-  position: fixed; left: 50%; bottom: 20px; transform: translate(-50%, 130px); z-index: 3;
+  position: fixed; left: 50%; bottom: 20px; transform: translate(-50%, calc(100% + 120px)); z-index: 3;
   background: var(--charcoal); color: var(--cream); padding: 10px 12px; border-radius: 3px;
   box-shadow: 0 12px 32px rgba(30,27,24,.35); display: flex; gap: 10px; align-items: center;
   transition: transform .25s cubic-bezier(.2,.8,.2,1); max-width: calc(100vw - 24px); flex-wrap: wrap;
@@ -362,3 +362,19 @@ input[type=date] { padding: 5px 10px; }
   .tiles { grid-template-columns: 1fr; }
   .hello h1 { font-size: 44px; }
 }
+
+/* Touch screens: no hover, so show the select and enlarge buttons all the time (otherwise iOS
+   spends the first tap on "hover"). */
+@media (hover: none) {
+  .card .tick, .card .expand { opacity: 1; }
+}
+
+/* iPhone/iPad app: the page fills the whole screen; keep content clear of the notch and home bar. */
+.ios .view { padding-top: env(safe-area-inset-top); padding-bottom: env(safe-area-inset-bottom); }
+.ios body::before {           /* solid strip behind the clock and battery while content scrolls */
+  content: ""; position: fixed; top: 0; left: 0; right: 0; height: env(safe-area-inset-top);
+  background: var(--bg); z-index: 4;
+}
+.ios .lightbox { padding-top: env(safe-area-inset-top); padding-bottom: env(safe-area-inset-bottom); }
+.ios .bar { bottom: calc(20px + env(safe-area-inset-bottom)); }
+.ios .splash-foot { bottom: calc(14px + env(safe-area-inset-bottom)); }

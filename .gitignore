@@ -13,3 +13,5 @@ site/app/fonts/
 appstore/embedded.provisionprofile
 xcuserdata/
 *.xcworkspace/xcuserdata/
+ios/build/
+ios/PresetPicker/Web/

@@ -37,6 +37,13 @@ py tools\make_icon.py
 py -m PyInstaller preset_picker.spec --noconfirm   # -> dist\Preset Picker\Preset Picker.exe
 ```
 
+Mac App Store version (sandboxed): open `PresetPicker.xcodeproj` and press Build, or run `appstore/build_appstore.sh`.
+
+iPhone and iPad: open `ios/PresetPickerIOS.xcodeproj`, pick a simulator or your device, and press Run.
+The iOS app is a small SwiftUI wrapper around the web version (`site/app/engine.js` + `webapi.js` with
+the shared UI), fully offline. Photos come from the photo library or Files; the export (photos + `.xmp`
+sidecars) is shared as a `.zip`. Xcode runs `tools/build_ios_web.py` before each build.
+
 ## Releases
 
 `.github/workflows/build.yml` builds both versions on GitHub. Push a tag (`git tag v1.0.1 && git push --tags`) to publish a release; the website in `site/` (published by `pages.yml`) always links to the latest one.

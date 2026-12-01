@@ -24,6 +24,8 @@ const state = {
   lb: { i: -1, mode: "split", pos: 50, token: 0 },
 };
 let api;
+// The iPhone/iPad app has no folders to pick: photos come from the library or Files.
+const IOS = document.documentElement.classList.contains("ios");
 
 /* ------------------------------------------------------------------ util */
 
@@ -73,6 +75,7 @@ async function renderHome() {
   const n = data.recents.length;
   $("#helloSub").textContent = card ? "Your memory card is in. Ready when you are."
     : n ? "Pick up where you left off, or start a new shoot."
+    : IOS ? "Choose a few photos to start."
     : "Pop in your memory card or choose a folder to start.";
 
   // Memory card banner + tile
@@ -162,7 +165,8 @@ function renderSources() {
   const cur = state.settings.source;
   const tiles = state.cards.map(c => ({ ico: "card", name: c.name, detail: "Camera card", path: c.path }));
   if (cur && !tiles.some(t => t.path === cur))
-    tiles.push({ ico: "folder", name: cur.split("/").filter(Boolean).pop() || cur, detail: cur, path: cur });
+    tiles.push({ ico: "folder", name: cur.split("/").filter(Boolean).pop() || cur,
+                 detail: IOS ? "Picked from your library or Files" : cur, path: cur });
   for (const t of tiles) {
     const b = el("button", "source" + (t.path === cur ? " on" : ""));
     const txt = el("div");
@@ -174,7 +178,8 @@ function renderSources() {
   }
   const choose = el("button", "source");
   const txt = el("div");
-  txt.append(el("b", null, "Choose folder…"), el("small", null, "Any folder on this computer"));
+  txt.append(el("b", null, IOS ? "Choose photos…" : "Choose folder…"),
+    el("small", null, IOS ? "From your library or Files" : "Any folder on this computer"));
   choose.append(icon("plus"), txt);
   choose.onclick = async () => {
     const s = await api.choose_folder("source");
@@ -195,6 +200,8 @@ async function pickSource(path, rescan = false, range = null) {
   } else if (range) {
     state.from = range.from || "";
     state.to = range.to || "";
+  } else if (IOS) {
+    state.from = state.to = "";                 // photos were picked by hand: show them all
   } else {
     state.from = state.to = res.days[0].date;   // newest shoot by default
   }
@@ -306,7 +313,10 @@ async function showPhotos() {
   state.choices = {};
   state.last = -1;
   for (const k in lookCache) delete lookCache[k];
-  const range = state.from === state.to ? fmtDay(state.from) : `${fmtDay(state.from)} – ${fmtDay(state.to)}`;
+  const range = !state.from && !state.to ? "All photos"
+    : !state.from ? `Until ${fmtDay(state.to)}`
+    : !state.to ? `From ${fmtDay(state.from)}`
+    : state.from === state.to ? fmtDay(state.from) : `${fmtDay(state.from)} – ${fmtDay(state.to)}`;
   $("#gridTitle").textContent = range;
   fillPresetSelect($("#setAll"), "—");
   fillPresetSelect($("#bulk"), "Choose a look…");
@@ -424,7 +434,8 @@ function lookTile(i, id, onPick, onHover) {
   const img = el("img");
   const p = presetById(id);
   if (id) getLook(i, id).then(u => { if (u) img.src = u; });
-  else img.src = thumbOf(i);
+  else if (thumbOf(i)) img.src = thumbOf(i);
+  else api.thumb(i).then(u => { if (u) img.src = u; });   // card photo not loaded yet
   t.append(img, el("b", null, id ? p.name : "Original"));
   if (p?.settings) t.title = p.settings;
   t.onclick = e => { e.stopPropagation(); onPick(id); };
@@ -622,6 +633,11 @@ async function boot() {
   state.presets = init.presets;
   for (const id of ["#version", "#homeVersion", "#splashVersion"]) $(id).textContent = "Version " + init.version;
   $$("[data-ico]").forEach(w => w.append(icon(w.dataset.ico)));
+  if (IOS) {
+    $(".hint").textContent = "Tap a day to show just that day, or tap All dates to show everything.";
+    $("#tileFolder b").textContent = "Choose photos";
+    $("#tileFolder small").textContent = "From your library or the Files app";
+  }
   $("#cardBarIco").append(icon("card"));
   if (init.platform === "web") {
     state.web = true;
